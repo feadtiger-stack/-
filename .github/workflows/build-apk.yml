@@ -1,0 +1,35 @@
+name: Build BellFlow APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Build BellFlow APK
+        run: |
+          mkdir -p out_apks
+          find . -name "settings.gradle" -print0 | while IFS= read -r -d '' f; do
+            dir=$(dirname "$f")
+            echo "=== Building $dir ==="
+            (cd "$dir" && gradle assembleDebug --no-daemon)
+            cp "$dir"/app/build/outputs/apk/debug/app-debug.apk "out_apks/BellFlow_Android.apk"
+          done
+          ls -lh out_apks/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BellFlow-APK
+          path: out_apks/*.apk
